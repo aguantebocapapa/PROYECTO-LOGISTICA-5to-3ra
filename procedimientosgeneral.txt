@@ -16,3 +16,11 @@ else
 end if;
 end //
 DELIMITER ;
+
+
+DELIMITER //
+CREATE PROCEDURE buscar_Tickets(in t_id_cliente int)
+BEGIN
+    	select * from tickets where tickets.ID_Ticket=t_id_cliente;
+END //
+DELIMITER ;
