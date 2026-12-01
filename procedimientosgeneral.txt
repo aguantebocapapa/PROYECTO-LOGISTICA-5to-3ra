@@ -1,1 +1,18 @@
 https://docs.google.com/document/d/1YT573FkINdpuriZGMxkhJSl0xHWJTUPbRSogzPD4LUg/edit?tab=t.0
+DELIMITER //
+create procedure eliminar_env_vehic (in env_vehic int, out mensaje varchar(75))
+begin 
+declare existe_env_vehic int default null;
+select ID_EV into existe_env_vehic from Envio_vehiculos
+where ID_EV = env_vehic;
+
+if existe_env_vehic is null then
+set mensaje = "Error. La union Envio_vehiculos ingresada no existe.";
+rollback;
+else 
+	delete from Envio_vehiculos
+    where ID_EV = env_vehic;
+    set mensaje = "Union Envio_vehiculos eliminada correctamente.";
+end if;
+end //
+DELIMITER ;

@@ -96,7 +96,8 @@ BEGIN
     START TRANSACTION;
 
     INSERT INTO productos_paquetes ( ID_Producto, ID_Paquete ,cantidad)
-    VALUES (ID_Productos, ID_Paquetes ,cantidads);
+    VALUES (
+ID_Productos, ID_Paquetes ,cantidads);
 
     COMMIT;
     SET mensaje = 'Hecho con éxito';
@@ -182,31 +183,14 @@ END //
 DELIMITER ;
 DELIMITER //
 
-CREATE PROCEDURE borrar_paquete(IN id_paquete_aborrar INT, OUT mensaje VARCHAR(100))
+CREATE PROCEDURE borrar_paquete(IN id_paquete_aborrar INT, out mensaje varchar(100) )
 BEGIN
-    DECLARE contador_envio_paquetes INT DEFAULT 0;
-    DECLARE contador_productos_paquetes INT DEFAULT 0;
-    
-    START TRANSACTION;
-        SELECT COUNT(Envio_Paquetes.ID_ep) INTO contador_envio_paquetes 
-        FROM Envio_Paquetes 
-        WHERE Envio_Paquetes.ID_Paquete = id_paquete_aborrar;
-        SELECT COUNT(Productos_Paquetes.ID_Propa) INTO contador_productos_paquetes 
-        FROM Productos_Paquetes 
-        WHERE Productos_Paquetes.ID_Paquete = id_paquete_aborrar;
-        IF contador_envio_paquetes > 0 THEN
-            SET mensaje = 'No se puede eliminar el paquete ya está asignado a un envío.';
-            ROLLBACK;
-        ELSEIF contador_productos_paquetes > 0 THEN
-            SET mensaje = 'No se puede eliminar: el paquete todavía contiene productos.';
-            ROLLBACK;
-        ELSE
-            DELETE FROM Paquetes
-            WHERE Paquetes.ID_Paquete = id_paquete_aborrar;
-            
-            COMMIT;
-            SET mensaje = 'Paquete eliminado con éxito.';
-        END IF;
+    delete pp from productos_paquetes pp
+	inner join paquetes p on p.ID_Paquete=pp.ID_Paquete
+	where p.ID_Paquete=id_paquete_aborrar;
+
+    delete from envio_paquetes where ID_Paquete=id_paquete_aborrar;
+	delete from paquetes where   ID_Paquete=id_paquete_aborrar;
 END //
 
 DELIMITER ;
@@ -397,26 +381,11 @@ drop procedure if exists eliminar_empleado;
 DELIMITER //
 create procedure eliminar_empleado (in id_ing int, out mensaje varchar(75))
 begin 
-declare existe_empleado int default null;
-declare tiene_vehiculo int default null;
-select ID_Empleado into existe_empleado from empleados
-where ID_Empleado = id_ing;
-
-select ID_Empleado into tiene_vehiculo from Vehiculos
-where ID_Empleado = id_ing;
-
-if tiene_vehiculo is not null then 
-set mensaje = "Error. El empleado no puede tener un vehiculo si se lo eliminará.";
-
-elseif existe_empleado is not null then
-    delete from empleados
-    where ID_Empleado = id_ing;
-    commit;
-    set mensaje = "Empleado eliminado correctamente.";
-else 
-	set mensaje = "Error. El empleado ingresado no existe.";
-	rollback; 
-end if;
+	delete ev from envio_vehiculos ev
+	inner join vehiculos v on v.ID_Vehiculo=ev.ID_Vehiculo
+	where v.ID_Empleado=id_ing;
+    delete v from vehiculos v where v.ID_Empleado=id_ing;
+    delete from empleados where empleados.ID_Empleado=id_ing;
 end //
 DELIMITER ;
 drop procedure if exists crear_vehiculo;
@@ -445,30 +414,29 @@ drop procedure if exists eliminar_vehiculo;
 DELIMITER //
 create procedure eliminar_vehiculo (in id_ing int, out mensaje varchar(75))
 begin 
-declare existe_vehiculo int default 0;
-declare presencia_envio_vehiculos int default 0;
+	DELETE from envio_vehiculos
+	where envio_vehiculos.ID_Vehiculo=id_ing;
+    delete from vehiculos where vehiculos.ID_Vehiculo=id_ing;
+end //
+DELIMITER ;
+DELIMITER //
+create procedure eliminar_env_vehic (in env_vehic int, out mensaje varchar(75))
+begin 
+declare existe_env_vehic int default null;
+select ID_EV into existe_env_vehic from Envio_vehiculos
+where ID_EV = env_vehic;
 
-select count(ID_Vehiculo) into existe_vehiculo from vehiculos
-where ID_Vehiculo = id_ing;
-
-select count(ID_Vehiculo) into presencia_envio_vehiculos from Envio_vehiculos
-where ID_Vehiculo = id_ing;
-
-if presencia_envio_vehiculos != 0 then
+if existe_env_vehic is null then
+set mensaje = "Error. La union Envio_vehiculos ingresada no existe.";
 rollback;
-set mensaje = "Error. No se puede eliminar al vehiculo si tiene presencia en Envio_vehiculos.";
-
-elseif existe_vehiculo != 0 then
-    delete from vehiculos
-    where ID_Vehiculo = id_ing;
-    commit;
-    set mensaje = "Vehiculo eliminado correctamente.";
 else 
-	set mensaje = "Error. El vehiculo ingresado no existe.";
-	rollback; 
+	delete from Envio_vehiculos
+    where ID_EV = env_vehic;
+    set mensaje = "Union Envio_vehiculos eliminada correctamente.";
 end if;
 end //
 DELIMITER ;
+
 drop procedure if exists editar_vehiculos;
 DELIMITER //
 create procedure editar_vehiculos (in ID_Vehiculo_ing int, in Precio_ing int (11), in anio_ing int (11), in ID_Empleado_ing int, in modelo_ing varchar(100), in marca_ing varchar(100), out mensaje varchar (75))
@@ -717,23 +685,17 @@ DELIMITER ;
 DELIMITER //
 CREATE PROCEDURE eliminarTicket (in p_idTicket int, out mensaje varchar(100))
 BEGIN
-    	DECLARE contador_reportesTickets int;
-        START TRANSACTION;
-        	SELECT COUNT(reportes_ticket.ID_rt) INTO contador_reportesTickets FROM reportes_ticket WHERE reportes_ticket.ID_Ticket=p_idTicket ;
-            IF contador_reportesTickets>0 THEN 
-            	SET mensaje='No se puede eliminar un ticket que este en la tabla reportes tickets';
-                ROLLBACK;
-              ELSE 
-                 DELETE FROM tickets
-                 WHERE tickets.ID_Ticket =p_idTicket ;
-                 COMMIT;
-                 SET mensaje='Se ha realizado con exito';
-                 END IF;
+    	delete rt from  reportes_ticket rt
+        where rt.ID_Ticket=p_idTicket;
+        delete from tickets where tickets.ID_Ticket=p_idTicket;
 END //
 DELIMITER ;
 DELIMITER //
 CREATE PROCEDURE eliminarTicket2 (in p_idTicket int)
 BEGIN
+		delete rt from  reportes_ticket rt
+        inner join Tickets t on t.ID_Ticket=rt.ID_Ticket
+        where t.ID_Cliente=p_idTicket;
     	delete  from Tickets where ID_Cliente=p_idTicket;
 END //
 DELIMITER ;
@@ -856,24 +818,10 @@ CREATE PROCEDURE eliminarReporte(
     OUT mensaje VARCHAR(100)
 )
 BEGIN
-    DECLARE contador_reportesTickets INT DEFAULT 0;
+   delete rt  from  reportes_ticket rt
+	where rt.ID_Reporte=p_idReports;
+    delete from reportes where reportes.ID_Reporte = p_idReports;
     
-    START TRANSACTION;
-        SELECT COUNT(*) 
-        INTO contador_reportesTickets 
-        FROM reportes_ticket 
-        WHERE reportes_ticket.ID_Reporte = p_idReports;
-        
-        IF contador_reportesTickets > 0 THEN 
-            SET mensaje = 'No se puede eliminar un reporte que este en la tabla reportes tickets';
-            ROLLBACK;
-        ELSE 
-            DELETE FROM reportes
-            WHERE reportes.ID_Reporte = p_idReports;
-            
-            SET mensaje = 'Se ha realizado con exito';
-            COMMIT;
-        END IF;
 END //
 
 DELIMITER ;
@@ -1229,27 +1177,33 @@ BEGIN
     SET mensaje = 'Hecho con éxito';
 END//
 DELIMITER ;
-delimiter //
-create procedure borrar_cliente(in id_cliente_aborrar int , out mensaje varchar(100))
-	BEGIN
-    	DECLARE contador_tickets int;
-        DECLARE contador_envios int;
-        START TRANSACTION;
-        	select COUNT(tickets.ID_Ticket) into contador_tickets from tickets where tickets.ID_Cliente=id_cliente_aborrar;
-            select COUNT(envios.ID_Envio) into contador_envios from envios where envios.ID_Cliente=id_cliente_aborrar;
-            if contador_tickets>0 THEN
-            	set mensaje='Hay instancias en tickets';
-                ROLLBACK;
-             ELSEIF contador_envios>0 THEN
-             	set mensaje='Hay instancias en envios';
-                ROLLBACK;
-	else
-		delete from clientes where ID_Cliente=id_cliente_aborrar ;
-		commit;
-		set mensaje='Exito';
-                end if;
-                end//
-                delimiter;
+DELIMITER //
+
+CREATE PROCEDURE borrar_cliente(IN id_cliente_aborrar INT)
+BEGIN
+    DELETE ep FROM envio_paquetes ep
+    INNER JOIN envios en ON en.ID_Envio = ep.ID_Envio
+    WHERE en.ID_Cliente = id_cliente_aborrar;
+
+    DELETE ep FROM envio_vehiculos ep
+    INNER JOIN envios en ON en.ID_Envio = ep.ID_Envio
+    WHERE en.ID_Cliente = id_cliente_aborrar;
+
+    DELETE FROM envios 
+    WHERE ID_Cliente = id_cliente_aborrar;
+
+    DELETE rt FROM reportes_ticket rt
+    INNER JOIN tickets t ON rt.ID_Ticket = t.ID_Ticket
+    WHERE t.ID_Cliente = id_cliente_aborrar;
+
+    DELETE FROM tickets 
+    WHERE ID_Cliente = id_cliente_aborrar;
+
+    DELETE FROM clientes 
+    WHERE ID_Cliente = id_cliente_aborrar;
+END //
+
+DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE editar_cliente(
@@ -1422,31 +1376,12 @@ end //
 delimiter //
  create procedure eliminar_envio(in p_id_envio int unsigned, out mensaje varchar(150))
  begin
- declare v_envio int unsigned default null;
- declare v_relaciones int default 0;
- start transaction;
- select ID_Envio into v_envio from Envios where ID_Envio = p_id_envio limit 1;
-if v_envio is null then
-    set mensaje = 'No existe el envio';
-    rollback;
-else
-    select count(*) into v_relaciones from Envio_Paquetes where ID_Envio = p_id_envio;
-    if v_relaciones > 0 then
-        set mensaje = 'El envio tiene paquetes asociados';
-        rollback;
-    else
-        select count(*) into v_relaciones from Envio_Vehiculos where ID_Envio = p_id_envio;
-        if v_relaciones > 0 then
-            set mensaje = 'El envio tiene vehiculos asociados';
-            rollback;
-        else
-            delete from Envios where ID_Envio = p_id_envio;
-            set mensaje = 'Envio eliminado';
-            commit;
-        end if;
-    end if;
-end if;
-end //
+	delete from envio_vehiculos
+	where envio_vehiculos.ID_Envio=p_id_envio;
+    delete from envio_paquetes
+	where envio_paquetes.ID_Envio=p_id_envio;
+    delete from envios where envios.ID_Envio=p_id_envio;
+end//
  delimiter ;
 
 
@@ -1556,7 +1491,7 @@ BEGIN
         SET mensaje = "Paquete inexistente";
         ROLLBACK;
     ELSE
-        INSERT INTO envio_paquetes VALUES (p_id_envio, p_id_paquete);
+        INSERT INTO envio_paquetes VALUES (default, p_id_envio, p_id_paquete);
         
         SET mensaje = "Registros ingresados con éxito";
         COMMIT;
@@ -1657,24 +1592,16 @@ DELIMITER ;
 delimiter //
  create procedure eliminar_empresa_adherida(in p_id_empresa int unsigned, out mensaje varchar(150))
  begin
- declare v_empresa int unsigned default null;
- declare v_envios int default 0;
- start transaction;
- select ID_empresa into v_empresa from Empresa_Adherida where ID_empresa = p_id_empresa limit 1;
-if v_empresa is null then
-    set mensaje = 'No existe la empresa adherida';
-    rollback;
-else
-    select count(*) into v_envios from Envios where ID_Empresa = p_id_empresa;
-    if v_envios > 0 then
-        set mensaje = 'La empresa tiene envios asociados';
-        rollback;
-    else
-        delete from Empresa_Adherida where ID_empresa = p_id_empresa;
-        set mensaje = 'Empresa adherida eliminada';
-        commit;
-    end if;
-end if;
+	DELETE ep FROM envio_paquetes ep
+    INNER JOIN envios en ON en.ID_Envio = ep.ID_Envio
+    WHERE en.ID_Empresa = p_id_empresa;
+
+    DELETE ep FROM envio_vehiculos ep
+    INNER JOIN envios en ON en.ID_Envio = ep.ID_Envio
+    WHERE en.ID_Empresa = p_id_empresa;
+    delete e from envios e
+	where e.ID_Empresa=p_id_empresa;
+    delete from empresa_adherida where empresa_adherida.ID_Empresa=p_id_empresa;
 end //
  delimiter ;
 delimiter //
