@@ -210,3 +210,15 @@ alter table vehiculos
 add column Modelo Varchar(100);
 alter table vehiculos
 add column Marca Varchar(100);
+
+create table Envios_Internacionales(
+ID_Envio_internacional int unsigned auto_increment primary key,
+Fecha_ensamble date,
+Fecha_entrega_estimada date,
+Origen varchar(100),
+Destino varchar(100),
+estado varchar(50),
+ID_Cliente int unsigned,
+foreign key (ID_Cliente) references  clientes (ID_Cliente)
+);
+
