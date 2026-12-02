@@ -196,6 +196,15 @@ END //
 DELIMITER ;
 
 DELIMITER //
+CREATE PROCEDURE buscarUsuario(in dni int, in contra varchar(100))
+BEGIN 
+  SELECT * from usuario_html
+  WHERE DNI = dni and contrasenia = contra;
+  
+ end //
+ DELIMITER ;
+
+DELIMITER //
 create procedure buscar_paquetes(in id_ing int)
 begin
 select * from paquetes  
