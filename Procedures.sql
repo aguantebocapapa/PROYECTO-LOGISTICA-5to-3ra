@@ -1178,7 +1178,6 @@ BEGIN
 END//
 DELIMITER ;
 DELIMITER //
-
 CREATE PROCEDURE borrar_cliente(IN id_cliente_aborrar INT)
 BEGIN
     DELETE ep FROM envio_paquetes ep
@@ -1188,7 +1187,10 @@ BEGIN
     DELETE ep FROM envio_vehiculos ep
     INNER JOIN envios en ON en.ID_Envio = ep.ID_Envio
     WHERE en.ID_Cliente = id_cliente_aborrar;
-
+    
+    DELETE FROM envios_internacionales 
+    WHERE ID_Cliente = id_cliente_aborrar;
+    
     DELETE FROM envios 
     WHERE ID_Cliente = id_cliente_aborrar;
 
