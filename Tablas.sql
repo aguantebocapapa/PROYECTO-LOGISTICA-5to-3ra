@@ -222,3 +222,26 @@ ID_Cliente int unsigned,
 foreign key (ID_Cliente) references  clientes (ID_Cliente)
 );
 
+create table telegramas (
+	ID_Telegrama int unsigned auto_increment primary key,
+    nombre varchar (50),
+    apellido varchar(50),
+    cuil Varchar (15),
+    telefono varchar (12),
+    codigo_postal int,
+    direccion varchar (50),
+    localidad varchar (50)
+);
+
+create table Carta_Documento (
+ID_Carta_Documento int unsigned auto_increment primary key,
+nombre varchar (30),
+apellido varchar (30),
+direccion varchar (50),
+localidad varchar (50),
+DNI varchar (8),
+cuil varchar (15)
+);
+
+
+
